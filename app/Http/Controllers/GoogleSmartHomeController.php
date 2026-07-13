@@ -163,8 +163,16 @@ class GoogleSmartHomeController extends Controller
                     if ($commandName === 'action.devices.commands.OnOff') {
                         $state['on'] = $params['on'];
                         $statesToReport['on'] = $params['on'];
+                    } elseif ($commandName === 'action.devices.commands.LockUnlock') {
+                        $state['locked'] = $params['lock'];
+                        $statesToReport['isLocked'] = $params['lock'];
+                    } elseif ($commandName === 'action.devices.commands.ThermostatTemperatureSetpoint') {
+                        $state['targetTemperature'] = $params['thermostatTemperatureSetpoint'];
+                        $statesToReport['thermostatTemperatureSetpoint'] = $params['thermostatTemperatureSetpoint'];
+                    } elseif ($commandName === 'action.devices.commands.ThermostatSetMode') {
+                        $state['mode'] = strtoupper($params['thermostatMode']);
+                        $statesToReport['thermostatMode'] = $params['thermostatMode'];
                     }
-                    // Expandable for Brightness or Temp as required
                 }
 
                 $user->devices()->updateExistingPivot($device->id, [
@@ -200,6 +208,7 @@ class GoogleSmartHomeController extends Controller
             'outlet' => 'action.devices.types.OUTLET',
             'switch' => 'action.devices.types.SWITCH',
             'thermostat' => 'action.devices.types.THERMOSTAT',
+            'lock' => 'action.devices.types.LOCK',
             default => 'action.devices.types.OUTLET',
         };
     }
@@ -217,6 +226,10 @@ class GoogleSmartHomeController extends Controller
             return ['action.devices.traits.TemperatureSetting'];
         }
 
+        if ($type === 'lock') {
+            return ['action.devices.traits.LockUnlock'];
+        }
+
         return ['action.devices.traits.OnOff'];
     }
 
@@ -229,6 +242,10 @@ class GoogleSmartHomeController extends Controller
 
         if (isset($state['on'])) {
             $googleState['on'] = (bool) $state['on'];
+        }
+
+        if ($type === 'lock') {
+            $googleState['isLocked'] = (bool) ($state['locked'] ?? true);
         }
 
         if ($type === 'thermostat') {
